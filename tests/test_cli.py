@@ -18,3 +18,5 @@ def test_generate_help():
     assert "--plugin" in result.output
     assert "--provider" in result.output
     assert "--output" in result.output
+    assert "--markdown" in result.output
+    assert "--template-dir" in result.output

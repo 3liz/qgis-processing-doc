@@ -20,20 +20,26 @@ Available templates:
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 from jinja2 import Environment, PackageLoader, select_autoescape
+
+if TYPE_CHECKING:
+    from jinja2 import BaseLoader
 
 TEMPLATES_PACKAGE = "qgis_processing_doc.templates"
 
 
-def make_environment() -> Environment:
-    """Return a Jinja :class:`~jinja2.Environment` for the bundled templates.
+def make_environment(loader: BaseLoader | None = None) -> Environment:
+    """Return a Jinja :class:`~jinja2.Environment` for the documentation templates.
 
-    The environment loads the templates shipped with this package and is tuned
-    for Markdown output: block tags do not leave stray blank lines and HTML
-    autoescaping is disabled.
+    ``loader`` defaults to a loader for the templates shipped with this package;
+    pass a custom loader (e.g. a :class:`~jinja2.FileSystemLoader`) to render
+    from a different template set. The environment is tuned for Markdown output:
+    block tags do not leave stray blank lines and HTML autoescaping is disabled.
     """
     return Environment(
-        loader=PackageLoader(TEMPLATES_PACKAGE, "."),
+        loader=loader if loader is not None else PackageLoader(TEMPLATES_PACKAGE, "."),
         autoescape=select_autoescape(enabled_extensions=(), default=False),
         trim_blocks=True,
         lstrip_blocks=True,

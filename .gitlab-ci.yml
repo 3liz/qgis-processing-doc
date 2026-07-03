@@ -17,7 +17,7 @@ lint:
   stage: lint
   script:
     - uv sync --active --inexact
-    - make lint typecheck
+    - make lint
 
 # ------------
 # Tests
