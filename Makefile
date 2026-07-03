@@ -77,15 +77,27 @@ scan:
 test::
 	$(UV) pytest -v tests
 
-#
-# Test using docker image
-#
-
+##
+## Test using docker image
+##
 ifdef REGISTRY_URL
 REGISTRY_PREFIX=$(REGISTRY_URL)/
 else
 REGISTRY_PREFIX=3liz/
 endif
+
+PYTHON_PKG=qgis-processing-doc
+
+QGIS_VERSION ?= 3.44
+QGIS_IMAGE_REPOSITORY ?= ${REGISTRY_PREFIX}qgis-platform
+QGIS_IMAGE_TAG ?= $(QGIS_IMAGE_REPOSITORY):$(QGIS_VERSION)
+docker-test:
+	docker run --quiet --rm --name qgis-$(PYTHON_PKG)-tests \
+		--user $$(id -u):$$(id -g) \
+		--mount type=bind,source=$$(pwd),target=/src \
+		--workdir /src \
+		--env QGIS_VERSION=$(QGIS_VERSION) \
+		$(QGIS_IMAGE_TAG) .docker/run-tests.sh
 
 #
 # Update the project's environment
@@ -106,6 +118,12 @@ covtests:
 coverage: covtests
 	@echo "Building coverage html"
 	@ $(UV) coverage html
+
+#
+# Packaging
+#
+dist::
+	@uv build --sdist --wheel
 
 #
 # Code management

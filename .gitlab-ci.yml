@@ -1,0 +1,89 @@
+variables:
+  PRODUCT_NAME: lizexample
+
+stages:
+- lint
+- test
+- build
+- package
+
+# ------------
+# Lint
+# ------------
+lint:
+  image: ${REGISTRY_URL}/factory-ci-runner:qgis-release
+  tags:
+    - factory-plain
+  stage: lint
+  script:
+    - uv sync --active --inexact
+    - make lint typecheck
+
+# ------------
+# Tests
+# ------------
+
+.tests:
+  image: ${REGISTRY_URL}/factory-ci-runner:factory-ci
+  tags:
+    - factory-dind
+  stage: test
+  script:
+    - make docker-test QGIS_VERSION=$QGIS_FLAVOR
+
+qgis-tests:
+  extends: .tests
+  parallel:
+    matrix:
+      - QGIS_FLAVOR: [
+        "3.34",
+        "3.40",
+        "3.44",
+        "4.0",
+      ]
+
+
+# NOTE: Following jobs are triggered only on RELEASE_BRANCH == "true"
+
+# 
+# Packages 
+#
+
+.release_rules:
+  - if: '$CI_COMMIT_TAG =~ /^(?:release-|v)?\d+\.\d+\.\d+(?:-.*)?$/'
+
+
+build:
+  image: $REGISTRY_URI/factory-ci-runner:factory-ci
+  tags:
+    - factory-plain
+  stage: build
+  rules:
+    - !reference [.release_rules]
+    - if: $RELEASE_BRANCH == "true"
+  script:
+    - make dist
+    - echo "WHEEL=`ls -1 dist/qgis_processing_doc-*.whl`" > build.env
+  artifacts:
+    reports:
+      dotenv: build.env  
+    paths:
+      - "dist/qgis_processing_doc-*.whl"
+    expire_in: 1 week
+
+#-------------
+# Packakge
+# ------------
+package:
+  image: $REGISTRY_URI/factory-ci-runner:fabric-ci
+  tags:
+    - fabric
+  stage: package
+  rules:
+    - !reference [.release_rules]
+    - if: $RELEASE_BRANCH == "true"
+  dependencies:
+    - build
+  script:
+    - upload_to_packages_server ${WHEEL}  pub/whl/qgis-processing-doc
+

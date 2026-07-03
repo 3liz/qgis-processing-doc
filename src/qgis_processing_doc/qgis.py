@@ -8,6 +8,7 @@ the native providers (``native``, ``gdal``, ...) become available.
 
 from __future__ import annotations
 
+import os
 import sys
 
 from contextlib import contextmanager
@@ -41,6 +42,8 @@ def qgis_application(*, init_processing: bool = True) -> Iterator[QgsApplication
         initialized so that the built-in providers are registered.
     """
     from qgis.core import QgsApplication
+
+    os.environ["QT_QPA_PLATFORM"] = "offscreen"
 
     app = QgsApplication([], False)
     app.initQgis()
