@@ -13,7 +13,7 @@ The project use the QGIS processing api for extracting informations about inputs
   documentation flags. 
 * For each algoritms extract input parameters definition and output definitions informations: name, description, help
   string.
-* From all extracted informations, the program generate a json that will be used for for feeding Jinja templates.
+* From all extracted informations, the program generate a json that will be used for for feeding Jinja2 templates.
 
 # Setup & Developpment
 
@@ -24,6 +24,10 @@ The project use the QGIS processing api for extracting informations about inputs
 * Install dependencies with uv.
 * Use the current python virtual env if it exists.
 * Do not install qgis as dependency, it must be already available in the environment.
+
+## templates
+
+* Jinja2 templates are located in `src/qgis_processing_doc/templates/` folder
 
 # Testing and Code Quality
 

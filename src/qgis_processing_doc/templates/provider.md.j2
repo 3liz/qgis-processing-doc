@@ -1,0 +1,41 @@
+{#
+    Documentation page for a single processing provider.
+
+    Context:
+        provider         -> a ProviderInfo instance (or the equivalent dict)
+        hide_deprecated  -> optional bool, drop deprecated algorithms (default: false)
+#}
+{% import "macros.md.j2" as md -%}
+{%- set algorithms = (provider.algorithms | rejectattr("deprecated") | list)
+    if hide_deprecated | default(false) else provider.algorithms -%}
+# {{ provider.long_name or provider.name }}
+
+{% if provider.version -%}
+**Version:** `{{ provider.version }}`
+{% endif -%}
+**Provider id:** `{{ provider.id }}`
+**Algorithms:** {{ algorithms | length }}
+
+{% if algorithms -%}
+## Contents
+
+{% for group, algs in algorithms | groupby("group") %}
+- **{{ group or "General" }}**
+{% for alg in algs | sort(attribute="display_name") %}
+    - [{{ alg.display_name }}](#{{ alg.display_name | lower | replace(" ", "-") | replace("(", "") | replace(")", "") }})
+{% endfor %}
+{% endfor %}
+
+{% for group, algs in algorithms | groupby("group") %}
+## {{ group or "General" }}
+
+{% for alg in algs | sort(attribute="display_name") %}
+{{ md.algorithm(alg, level=3) }}
+
+---
+
+{% endfor %}
+{% endfor -%}
+{%- else -%}
+*This provider exposes no algorithms.*
+{% endif -%}

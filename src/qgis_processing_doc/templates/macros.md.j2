@@ -1,0 +1,112 @@
+{#
+    Reusable Markdown macros shared by the documentation templates.
+
+    Import in a template with:
+        {% import "macros.md.j2" as md %}
+
+    The macros expect the pydantic models from ``qgis_processing_doc.models``
+    (or the equivalent plain dicts from the generated JSON); attribute access
+    works transparently for both.
+#}
+
+{#- Inline code, escaping backticks-free identifiers such as names and types. -#}
+{% macro code(value) -%}
+`{{ value }}`
+{%- endmacro %}
+
+{#- A short list of status badges for an algorithm, e.g. `deprecated`. -#}
+{% macro algorithm_badges(alg) -%}
+{%- set badges = [] -%}
+{%- if alg.deprecated %}{% set _ = badges.append("⚠️ deprecated") %}{% endif -%}
+{%- if alg.known_issues %}{% set _ = badges.append("⚠️ known issues") %}{% endif -%}
+{%- if alg.hidden_from_toolbox %}{% set _ = badges.append("hidden from toolbox") %}{% endif -%}
+{%- if alg.hidden_from_modeler %}{% set _ = badges.append("hidden from modeler") %}{% endif -%}
+{%- if badges %} {% for b in badges %}`{{ b }}`{{ " " if not loop.last }}{% endfor %}{%- endif -%}
+{%- endmacro %}
+
+{#- Render a parameter/output default value for a table cell. -#}
+{% macro default_value(value) -%}
+{%- if value is none -%}
+—
+{%- elif value is boolean -%}
+`{{ "true" if value else "false" }}`
+{%- elif value is string and value == "" -%}
+`""`
+{%- else -%}
+`{{ value }}`
+{%- endif -%}
+{%- endmacro %}
+
+{#- Comma separated flags for a parameter (advanced, optional, ...). -#}
+{% macro parameter_flags(param) -%}
+{%- set flags = [] -%}
+{%- if param.optional %}{% set _ = flags.append("optional") %}{% endif -%}
+{%- if param.advanced %}{% set _ = flags.append("advanced") %}{% endif -%}
+{%- if param.hidden %}{% set _ = flags.append("hidden") %}{% endif -%}
+{%- if flags -%}
+{% for f in flags %}`{{ f }}`{{ " " if not loop.last }}{% endfor %}
+{%- else -%}
+—
+{%- endif -%}
+{%- endmacro %}
+
+{#- A Markdown table of input parameters. -#}
+{% macro parameters_table(parameters) -%}
+{%- if parameters -%}
+| Name | Type | Description | Default | Flags |
+| ---- | ---- | ----------- | ------- | ----- |
+{% for param in parameters -%}
+| `{{ param.name }}` | `{{ param.type }}` | {{ param.description | default("", true) | replace("\n", " ") }} | {{ default_value(param.default) }} | {{ parameter_flags(param) }} |
+{% endfor -%}
+{%- else -%}
+*This algorithm has no input parameters.*
+{% endif -%}
+{%- endmacro %}
+
+{#- A Markdown table of outputs. -#}
+{% macro outputs_table(outputs) -%}
+{%- if outputs -%}
+| Name | Type | Description |
+| ---- | ---- | ----------- |
+{% for output in outputs -%}
+| `{{ output.name }}` | `{{ output.type }}` | {{ output.description | default("", true) | replace("\n", " ") }} |
+{% endfor -%}
+{%- else -%}
+*This algorithm produces no declared outputs.*
+{% endif -%}
+{%- endmacro %}
+
+{#-
+    Render a full algorithm section.
+
+    The section is assembled as a list of Markdown blocks joined by blank
+    lines, so the output stays valid whatever the optional fields contain.
+
+    ``level`` is the Markdown heading level used for the algorithm title
+    (defaults to 3, i.e. ``###``); sub sections use ``level + 1``.
+-#}
+{% macro algorithm(alg, level=3) -%}
+{%- set hd = "#" * level -%}
+{%- set sub = "#" * (level + 1) -%}
+{%- set ns = namespace(blocks=[]) -%}
+{%- set _ = ns.blocks.append(hd ~ " " ~ alg.display_name ~ algorithm_badges(alg)) -%}
+{%- set _ = ns.blocks.append("`" ~ alg.id ~ "`") -%}
+{%- if alg.short_description -%}
+{%- set _ = ns.blocks.append(alg.short_description) -%}
+{%- endif -%}
+{%- if alg.short_help_string and alg.short_help_string != alg.short_description -%}
+{%- set _ = ns.blocks.append(alg.short_help_string) -%}
+{%- endif -%}
+{%- if alg.tags -%}
+{%- set tagline %}**Tags:** {% for tag in alg.tags %}`{{ tag }}`{{ ", " if not loop.last }}{% endfor %}{% endset -%}
+{%- set _ = ns.blocks.append(tagline) -%}
+{%- endif -%}
+{%- set _ = ns.blocks.append(sub ~ " Input parameters") -%}
+{%- set _ = ns.blocks.append(parameters_table(alg.parameters) | trim) -%}
+{%- set _ = ns.blocks.append(sub ~ " Outputs") -%}
+{%- set _ = ns.blocks.append(outputs_table(alg.outputs) | trim) -%}
+{%- if alg.help_url -%}
+{%- set _ = ns.blocks.append("[Read more](" ~ alg.help_url ~ ")") -%}
+{%- endif -%}
+{{ ns.blocks | join("\n\n") }}
+{%- endmacro %}

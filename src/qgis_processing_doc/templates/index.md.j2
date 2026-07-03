@@ -1,0 +1,21 @@
+{#
+    Top level index across every extracted provider.
+
+    Context:
+        documentation  -> a Documentation instance (or the equivalent dict)
+        title          -> optional page title (defaults below)
+#}
+{% import "macros.md.j2" as md -%}
+{%- set providers = documentation.providers -%}
+# {{ title | default("QGIS Processing Documentation", true) }}
+
+{% set total = providers | map(attribute="algorithms") | map("length") | sum -%}
+This documentation covers **{{ providers | length }}** provider{{ "s" if providers | length != 1 }} and **{{ total }}** algorithm{{ "s" if total != 1 }}.
+
+## Providers
+
+| Provider | Id | Version | Algorithms |
+| -------- | -- | ------- | ---------- |
+{% for provider in providers | sort(attribute="long_name") -%}
+| [{{ provider.long_name or provider.name }}]({{ provider.id }}.md) | `{{ provider.id }}` | {{ ("`" ~ provider.version ~ "`") if provider.version else "—" }} | {{ provider.algorithms | length }} |
+{% endfor %}

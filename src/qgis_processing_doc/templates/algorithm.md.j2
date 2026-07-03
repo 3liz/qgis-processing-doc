@@ -1,0 +1,14 @@
+{#
+    Standalone documentation page for a single algorithm.
+
+    Context:
+        algorithm  -> an AlgorithmInfo instance (or the equivalent dict)
+        provider   -> optional ProviderInfo the algorithm belongs to
+#}
+{% import "macros.md.j2" as md -%}
+{% if provider is defined and provider -%}
+> Provider: **{{ provider.long_name or provider.name }}** (`{{ provider.id }}`){% if algorithm.group %} · Group: **{{ algorithm.group }}**{% endif %}
+
+
+{% endif -%}
+{{ md.algorithm(algorithm, level=1) }}
