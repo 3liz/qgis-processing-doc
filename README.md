@@ -48,6 +48,33 @@ python -m qgis_processing_doc generate --provider native
   (optional, advanced, hidden)
 * **Output**: name, description, type
 
+### Algorithm screen captures
+
+A screen capture can be embedded at the top of an algorithm's documentation.
+Captures are looked up from a directory pointed to by the
+`QGIS_ALG_SCREEN_CAPTURE` environment variable:
+
+```bash
+export QGIS_ALG_SCREEN_CAPTURE=/path/to/assets
+qgis-processing-doc generate --provider native -m docs/
+```
+
+For each algorithm, the tool looks in that directory for an image file named
+after the algorithm id, with the `:` separator replaced by `-`, and a `.png` or
+`.jpg` extension (`.png` takes precedence). For example, the algorithm
+`3d:tessellate` is matched by:
+
+```
+$QGIS_ALG_SCREEN_CAPTURE/3d-tessellate.png
+$QGIS_ALG_SCREEN_CAPTURE/3d-tessellate.jpg
+```
+
+When a matching file is found and Markdown is rendered (`-m/--markdown`), the
+image is copied into an `images/` sub directory of the output directory and
+embedded inline at the top of the algorithm section. Algorithms without a
+matching capture file are left unchanged, and no `images/` directory is created
+if there are no captures at all.
+
 ## Development
 
 ```bash
