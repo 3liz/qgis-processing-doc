@@ -46,7 +46,7 @@ Calculates statistics of a raster layer within the zones of a vector layer.
 
 ## Vector general
 
-### Join attributes (legacy) `⚠️ deprecated` `⚠️ known issues`
+### Join attributes (legacy)
 
 `native:oldjoin`
 
@@ -65,6 +65,10 @@ Legacy attribute join kept for backward compatibility.
 | Name | Type | Description |
 | ---- | ---- | ----------- |
 | `OUTPUT` | `outputVector` | Joined layer |
+
+#### Flags
+
+`⚠️ deprecated` `⚠️ known issues`
 
 ---
 

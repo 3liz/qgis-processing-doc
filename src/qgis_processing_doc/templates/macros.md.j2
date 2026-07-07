@@ -14,14 +14,17 @@
 `{{ value }}`
 {%- endmacro %}
 
-{#- A short list of status badges for an algorithm, e.g. `deprecated`. -#}
+{#- A short list of status badges for an algorithm, e.g. `deprecated`.
+
+    Returns the badges as space separated inline code spans, or an empty
+    string when the algorithm carries none. -#}
 {% macro algorithm_badges(alg) -%}
 {%- set badges = [] -%}
 {%- if alg.deprecated %}{% set _ = badges.append("⚠️ deprecated") %}{% endif -%}
 {%- if alg.known_issues %}{% set _ = badges.append("⚠️ known issues") %}{% endif -%}
 {%- if alg.hidden_from_toolbox %}{% set _ = badges.append("hidden from toolbox") %}{% endif -%}
 {%- if alg.hidden_from_modeler %}{% set _ = badges.append("hidden from modeler") %}{% endif -%}
-{%- if badges %} {% for b in badges %}`{{ b }}`{{ " " if not loop.last }}{% endfor %}{%- endif -%}
+{%- if badges %}{% for b in badges %}`{{ b }}`{{ " " if not loop.last }}{% endfor %}{%- endif -%}
 {%- endmacro %}
 
 {#- Render a parameter/output default value for a table cell. -#}
@@ -89,7 +92,7 @@
 {%- set hd = "#" * level -%}
 {%- set sub = "#" * (level + 1) -%}
 {%- set ns = namespace(blocks=[]) -%}
-{%- set _ = ns.blocks.append(hd ~ " " ~ alg.display_name ~ algorithm_badges(alg)) -%}
+{%- set _ = ns.blocks.append(hd ~ " " ~ alg.display_name) -%}
 {%- set _ = ns.blocks.append("`" ~ alg.id ~ "`") -%}
 {%- if alg.capture -%}
 {%- set _ = ns.blocks.append("![" ~ alg.display_name ~ "](" ~ alg.capture ~ ")") -%}
@@ -110,6 +113,11 @@
 {%- set _ = ns.blocks.append(outputs_table(alg.outputs) | trim) -%}
 {%- if alg.help_url -%}
 {%- set _ = ns.blocks.append("[Read more](" ~ alg.help_url ~ ")") -%}
+{%- endif -%}
+{%- set badges = algorithm_badges(alg) | trim -%}
+{%- if badges -%}
+{%- set _ = ns.blocks.append(sub ~ " Flags") -%}
+{%- set _ = ns.blocks.append(badges) -%}
 {%- endif -%}
 {{ ns.blocks | join("\n\n") }}
 {%- endmacro %}
