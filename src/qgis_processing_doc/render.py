@@ -8,6 +8,9 @@ by the index template).
 
 from __future__ import annotations
 
+import shutil
+
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 from jinja2 import FileSystemLoader
@@ -15,14 +18,15 @@ from jinja2 import FileSystemLoader
 from .templates import make_environment
 
 if TYPE_CHECKING:
-    from pathlib import Path
-
     from jinja2 import Environment
 
     from .models import Documentation
 
 INDEX_TEMPLATE = "index.md.j2"
 PROVIDER_TEMPLATE = "provider.md.j2"
+
+#: Sub directory (relative to the output directory) where capture images are copied.
+IMAGES_DIRNAME = "images"
 
 
 def make_render_environment(template_dir: Path | None = None) -> Environment:
@@ -33,6 +37,31 @@ def make_render_environment(template_dir: Path | None = None) -> Environment:
     """
     loader = FileSystemLoader(str(template_dir)) if template_dir is not None else None
     return make_environment(loader)
+
+
+def _copy_captures(documentation: Documentation, output_dir: Path) -> Documentation:
+    """Copy algorithm capture images into ``output_dir`` and rewrite their paths.
+
+    Each :attr:`AlgorithmInfo.capture <qgis_processing_doc.models.AlgorithmInfo.capture>`
+    pointing to an existing file is copied into the ``images`` sub directory and
+    its value is replaced, in a copy of ``documentation``, by a Markdown friendly
+    relative path (e.g. ``images/native-buffer.png``) so the templates can embed
+    it as an inline image. The original model is left untouched.
+    """
+    images_dir = output_dir / IMAGES_DIRNAME
+    providers = []
+    for provider in documentation.providers:
+        algorithms = []
+        for alg in provider.algorithms:
+            if alg.capture is not None:
+                source = Path(alg.capture)
+                images_dir.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(source, images_dir / source.name)
+                relative = f"{IMAGES_DIRNAME}/{source.name}"
+                alg = alg.model_copy(update={"capture": relative})
+            algorithms.append(alg)
+        providers.append(provider.model_copy(update={"algorithms": algorithms}))
+    return documentation.model_copy(update={"providers": providers})
 
 
 def render_markdown(
@@ -46,6 +75,7 @@ def render_markdown(
     """
     env = make_render_environment(template_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
+    documentation = _copy_captures(documentation, output_dir)
 
     written: list[Path] = []
 

@@ -91,6 +91,9 @@
 {%- set ns = namespace(blocks=[]) -%}
 {%- set _ = ns.blocks.append(hd ~ " " ~ alg.display_name ~ algorithm_badges(alg)) -%}
 {%- set _ = ns.blocks.append("`" ~ alg.id ~ "`") -%}
+{%- if alg.capture -%}
+{%- set _ = ns.blocks.append("![" ~ alg.display_name ~ "](" ~ alg.capture ~ ")") -%}
+{%- endif -%}
 {%- if alg.short_description -%}
 {%- set _ = ns.blocks.append(alg.short_description) -%}
 {%- endif -%}

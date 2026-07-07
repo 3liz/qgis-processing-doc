@@ -76,6 +76,36 @@ def test_render_markdown_provider_page_contents(tmp_path):
     assert "| `OUTPUT` | `outputVector` | Buffered |" in page
 
 
+def test_render_markdown_copies_capture_and_embeds_image(tmp_path):
+    capture = tmp_path / "native-buffer.png"
+    capture.write_bytes(b"\x89PNG fake image")
+
+    documentation = _sample_documentation()
+    documentation.providers[0].algorithms[0].capture = capture
+
+    out = tmp_path / "out"
+    render_markdown(documentation, out)
+
+    # The image is copied into the output directory ...
+    copied = out / "images" / "native-buffer.png"
+    assert copied.exists()
+    assert copied.read_bytes() == capture.read_bytes()
+
+    # ... and embedded inline with a relative path.
+    page = (out / "native.md").read_text(encoding="utf-8")
+    assert "![Buffer](images/native-buffer.png)" in page
+
+    # The original model is left untouched.
+    assert documentation.providers[0].algorithms[0].capture == capture
+
+
+def test_render_markdown_no_capture_creates_no_images_dir(tmp_path):
+    out = tmp_path / "out"
+    render_markdown(_sample_documentation(), out)
+
+    assert not (out / "images").exists()
+
+
 def test_render_markdown_custom_template_dir(tmp_path):
     templates = tmp_path / "templates"
     templates.mkdir()

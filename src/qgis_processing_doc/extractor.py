@@ -3,9 +3,11 @@
 Every ``extract_*`` function turns a live QGIS object into the corresponding
 pydantic model defined in :mod:`qgis_processing_doc.models`.
 """
-
 from __future__ import annotations
 
+import os
+
+from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from .models import AlgorithmInfo, Documentation, OutputInfo, ParameterInfo, ProviderInfo
@@ -80,6 +82,18 @@ def extract_output(output: QgsProcessingOutputDefinition) -> OutputInfo:
     )
 
 
+def _screen_capture(alg: QgsProcessingAlgorithm) -> Path | None:
+    """Find a screen capture for this algorithm"""
+    if assets := os.getenv("QGIS_ALG_SCREEN_CAPTURE"):
+        name = alg.id().replace(":", "-")
+        path = Path(assets).joinpath(name)
+        for sfx in (".png", ".jpg"):
+            file = path.with_suffix(sfx)
+            if file.exists():
+                return file
+
+    return None
+
 def extract_algorithm(alg: QgsProcessingAlgorithm) -> AlgorithmInfo:
     """Extract information from a processing algorithm."""
     from qgis.core import QgsProcessingAlgorithm
@@ -94,6 +108,7 @@ def extract_algorithm(alg: QgsProcessingAlgorithm) -> AlgorithmInfo:
     }
     value = int(alg.flags())
     names = _flag_set(value, alg_flags)
+
     return AlgorithmInfo(
         id=alg.id(),
         name=alg.name(),
@@ -111,6 +126,7 @@ def extract_algorithm(alg: QgsProcessingAlgorithm) -> AlgorithmInfo:
         flags=names,
         parameters=[extract_parameter(p) for p in alg.parameterDefinitions()],
         outputs=[extract_output(o) for o in alg.outputDefinitions()],
+        capture=_screen_capture(alg),
     )
 
 

@@ -4,6 +4,7 @@ These models are the serialization contract of the tool: the JSON produced
 from them is what feeds the downstream Jinja templates.
 """
 
+from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, ConfigDict, Field
@@ -56,6 +57,7 @@ class AlgorithmInfo(BaseInfo):
     flags: list[str] = Field(default_factory=list)
     parameters: list[ParameterInfo] = Field(default_factory=list)
     outputs: list[OutputInfo] = Field(default_factory=list)
+    capture: Path | None = None
 
 
 class ProviderInfo(BaseInfo):
